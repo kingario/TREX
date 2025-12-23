@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>TREX</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+* { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+body { margin: 0; height: 100vh; background: #f4f4f4; overflow: hidden; }
+
+/* ---------- WELCOME SCREEN ---------- */
+#welcome {
+  position: fixed; inset: 0; background: white;
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+#welcome-box { text-align: center; padding: 40px; max-width: 600px; }
+#welcome-logo { font-size: 48px; font-weight: 900; color: #ff9800; margin-bottom: 20px; }
+#welcome-title { font-size: 32px; font-weight: 800; margin-bottom: 12px; color: #111; }
+#welcome-text { font-size: 18px; color: #444; line-height: 1.5; margin-bottom: 30px; }
+#enter {
+  font-size: 20px; padding: 14px 32px; border-radius: 12px; border: none;
+  background: #ff9800; color: white; font-weight: bold; cursor: pointer;
+}
+#enter:hover { background: #fb8c00; }
+
+/* ---------- APP ---------- */
+#app { height: 100vh; display: flex; flex-direction: column; z-index: 1; }
+header {
+  height: 60px; background: white; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+#logo { font-size: 26px; font-weight: 900; color: #ff9800; margin: 0 auto; position: absolute; left: 50%; transform: translateX(-50%); }
+#help-button {
+  font-size: 16px; padding: 8px 16px; border-radius: 8px; border: none;
+  background: #ff9800; color: white; font-weight: bold; cursor: pointer;
+}
+#help-button:hover { background: #fb8c00; }
+
+/* ---------- CHAT ---------- */
+#chat-wrapper { flex: 1; display: flex; justify-content: center; padding: 20px; }
+#chat {
+  width: 100%; max-width: 900px; background: white; border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column;
+}
+#messages { flex: 1; padding: 20px; overflow-y: auto; }
+
+.message { max-width: 70%; padding: 14px 18px; margin-bottom: 12px; border-radius: 18px; font-size: 18px; }
+.user { background: #ff9800; color: white; margin-left: auto; border-bottom-right-radius: 6px; }
+.bot { background: #eaeaea; color: #222; margin-right: auto; border-bottom-left-radius: 6px; }
+
+#input-area { display: flex; gap: 10px; padding: 15px; border-top: 1px solid #ddd; }
+#q { flex: 1; font-size: 18px; padding: 16px; border-radius: 12px; border: 1px solid #ccc; outline: none; }
+#ask {
+  font-size: 18px; padding: 16px 24px; border-radius: 12px; border: none;
+  background: #ff9800; color: white; font-weight: bold; cursor: pointer;
+}
+#ask:hover { background: #fb8c00; }
+
+/* ---------- MODAL ---------- */
+#donation-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: none; align-items: center; justify-content: center; z-index: 10000;
+}
+#donation-content {
+  background: white; border-radius: 12px; padding: 30px; width: 300px; text-align: center;
+}
+#donation-content h2 { margin-top: 0; color: #111; }
+.donation-option {
+  display: block; margin: 10px auto; padding: 12px 20px; border-radius: 10px; background: #ff9800; color: white; font-weight: bold; cursor: pointer; width: 80%;
+  text-decoration: none;
+}
+.donation-option:hover { background: #fb8c00; }
+#close-modal {
+  margin-top: 20px; background: #ccc; color: #111; border-radius: 8px; padding: 8px 16px; cursor: pointer;
+}
+#close-modal:hover { background: #aaa; }
+</style>
+</head>
+<body>
+
+<!-- WELCOME SCREEN -->
+<div id="welcome">
+  <div id="welcome-box">
+    <div id="welcome-logo">TREX</div>
+    <div id="welcome-title">Welcome to TREX</div>
+    <div id="welcome-text">
+      Smart answers. Clear thinking.<br>
+      Ask questions. Explore ideas. Learn instantly.
+    </div>
+    <button id="enter">Enter</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <button id="help-button">Support Us!</button>
+    <div id="logo">TREX</div>
+  </header>
+
+  <div id="chat-wrapper">
+    <div id="chat">
+      <div id="messages"></div>
+      <div id="input-area">
+        <input id="q" placeholder="Ask me anything..." />
+        <button id="ask">Ask</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DONATION MODAL -->
+<div id="donation-modal">
+  <div id="donation-content">
+    <h2>Support TREX!</h2>
+    <p>We rely on donations to keep running. Choose an option below:</p>
+    <button class="donation-option">$0.99</button>
+    <button class="donation-option">$4.99</button>
+    <button class="donation-option">$9.99</button>
+    <button id="close-modal">Close</button>
+  </div>
+</div>
+
+<script>
+const welcome = document.getElementById("welcome");
+const input = document.getElementById("q");
+const messages = document.getElementById("messages");
+
+// Enter button
+document.getElementById("enter").onclick = () => {
+  welcome.remove(); // remove overlay so typing works
+  input.focus();
+};
+
+// Chat functions
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return div;
+}
+
+// Chat request to backend (OpenAI) — original behavior
+async function ask() {
+  const question = input.value.trim();
+  if (!question) return;
+
+  addMessage(question, "user");
+  input.value = "";
+
+  const thinking = addMessage("Thinking…", "bot");
+
+  try {
+    const res = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question })
+    });
+
+    const data = await res.json();
+    thinking.textContent = data.answer || "Error contacting server.";
+  } catch {
+    thinking.textContent = "Error contacting server.";
+  }
+}
+
+document.getElementById("ask").onclick = ask;
+input.onkeydown = e => e.key === "Enter" && ask();
+
+// Donation modal
+const helpButton = document.getElementById("help-button");
+const modal = document.getElementById("donation-modal");
+const closeModal = document.getElementById("close-modal");
+
+helpButton.onclick = () => { modal.style.display = "flex"; };
+closeModal.onclick = () => { modal.style.display = "none"; };
+modal.onclick = e => { if(e.target === modal) modal.style.display = "none"; };
+</script>
+
+</body>
+</html>
